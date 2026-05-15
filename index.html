@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提示词库 - AI Prompt Library</title>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 3rem;
+        }
+
+        .logo {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.125rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.25rem;
+            color: #94a3b8;
+        }
+
+        .filters {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.625rem 1.25rem;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            color: #64748b;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .prompts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .prompt-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .prompt-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .prompt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-category {
+            padding: 0.375rem 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .prompt-likes {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .prompt-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+        }
+
+        .prompt-description {
+            color: #64748b;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-content {
+            background: #f8fafc;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            color: #334155;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            max-height: 150px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .prompt-fade {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: linear-gradient(transparent, #f8fafc);
+        }
+
+        .prompt-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+
+        .like-btn {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .like-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .like-btn.liked {
+            background: #fecaca;
+            color: #dc2626;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .modal-body {
+            color: #334155;
+            line-height: 1.8;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #10b981;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease-out;
+            z-index: 2000;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .prompts-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+            .controls {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" x-data="promptLibrary()">
+        <div class="header">
+            <div class="logo">💡</div>
+            <h1>提示词库</h1>
+            <p class="subtitle">发现、分享和收藏最佳 AI 提示词</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-icon">📝</div>
+                <div class="stat-value" x-text="prompts.length"></div>
+                <div class="stat-label">提示词总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏷️</div>
+                <div class="stat-value" x-text="categories.length"></div>
+                <div class="stat-label">分类数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">❤️</div>
+                <div class="stat-value" x-text="totalLikes"></div>
+                <div class="stat-label">总点赞数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-value" x-text="totalUsers"></div>
+                <div class="stat-label">活跃用户</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    placeholder="搜索提示词..."
+                    x-model="searchQuery"
+                    @input="filterPrompts()">
+            </div>
+            <div class="filters">
+                <button 
+                    class="filter-btn"
+                    :class="{ 'active': selectedCategory === 'all' }"
+                    @click="selectCategory('all')">
+                    全部
+                </button>
+                <template x-for="category in categories" :key="category">
+                    <button 
+                        class="filter-btn"
+                        :class="{ 'active': selectedCategory === category }"
+                        @click="selectCategory(category)"
+                        x-text="category">
+                    </button>
+                </template>
+            </div>
+        </div>
+
+        <div class="prompts-grid">
+            <template x-for="prompt in filteredPrompts" :key="prompt.id">
+                <div class="prompt-card" @click="openModal(prompt)">
+                    <div class="prompt-header">
+                        <span class="prompt-category" x-text="prompt.category"></span>
+                        <div class="prompt-likes">
+                            <span>❤️</span>
+                            <span x-text="prompt.likes"></span>
+                        </div>
+                    </div>
+                    <h3 class="prompt-title" x-text="prompt.title"></h3>
+                    <p class="prompt-description" x-text="prompt.description"></p>
+                    <div class="prompt-content">
+                        <div x-text="prompt.content"></div>
+                        <div class="prompt-fade"></div>
+                    </div>
+                    <div class="prompt-actions" @click.stop>
+                        <button class="action-btn copy-btn" @click="copyPrompt(prompt)">
+                            📋 复制
+                        </button>
+                        <button 
+                            class="action-btn like-btn"
+                            :class="{ 'liked': prompt.liked }"
+                            @click="toggleLike(prompt)">
+                            <span x-text="prompt.liked ? '❤️' : '🤍'"></span>
+                            <span x-text="prompt.liked ? '已点赞' : '点赞'"></span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <div x-show="showModal" class="modal" @click.self="closeModal()">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" x-text="selectedPrompt?.title"></h2>
+                    <button class="close-btn" @click="closeModal()">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div style="margin-bottom: 1rem;">
+                        <span class="prompt-category" x-text="selectedPrompt?.category"></span>
+                    </div>
+                    <p style="margin-bottom: 1.5rem; color: #64748b;" x-text="selectedPrompt?.description"></p>
+                    <div style="background: #f8fafc; border-radius: 0.5rem; padding: 1rem; font-family: 'Courier New', monospace; line-height: 1.8; white-space: pre-wrap;" x-text="selectedPrompt?.content"></div>
+                    <div class="prompt-actions" style="margin-top: 1.5rem;">
+                        <button class="action-btn copy-btn" @click="copyPrompt(selectedPrompt)">
+                            📋 复制提示词
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="showToast" class="toast" x-text="toastMessage"></div>
+    </div>
+
+    <script>
+        function promptLibrary() {
+            return {
+                searchQuery: '',
+                selectedCategory: 'all',
+                showModal: false,
+                selectedPrompt: null,
+                showToast: false,
+                toastMessage: '',
+                totalUsers: 1247,
+                
+                categories: ['写作', '编程', '营销', '教育', '设计', '商业', '翻译', '创意'],
+                
+                prompts: [
+                    {
+                        id: 1,
+                        category: '写作',
+                        title: '专业文章撰写助手',
+                        description: '帮助你撰写高质量的专业文章，包含结构化大纲和详细内容',
+                        content: '你是一位专业的内容撰写专家。请帮我撰写一篇关于 [主题] 的文章。要求：\n1. 文章长度约 [字数] 字\n2. 包含引人入胜的标题\n3. 清晰的段落结构\n4. 使用具体案例和数据支持观点\n5. 结尾提供可行的建议或总结',
+                        likes: 342,
+                        liked: false
+                    },
+                    {
+                        id: 2,
+                        category: '编程',
+                        title: '代码审查专家',
+                        description: '全面审查代码质量、性能和安全性，提供改进建议',
+                        content: '你是一位资深的代码审查专家。请审查以下代码并提供改进建议。从代码质量、性能优化、安全漏洞、最佳实践等方面进行评估。',
+                        likes: 528,
+                        liked: false
+                    },
+                    {
+                        id: 3,
+                        category: '营销',
+                        title: '社交媒体内容策划',
+                        description: '为社交媒体平台创建吸引人的内容和营销策略',
+                        content: '你是一位社交媒体营销专家。请为品牌制定一周的社交媒体内容计划，包含每天2-3条帖子，混合使用图文、视频、互动内容。',
+                        likes: 415,
+                        liked: false
+                    },
+                    {
+                        id: 4,
+                        category: '教育',
+                        title: '个性化学习计划制定',
+                        description: '根据学习目标和时间安排，制定详细的学习计划',
+                        content: '你是一位教育规划专家。请制定一个学习计划，包含分阶段的学习目标、每日任务、推荐资源、自我评估方法和里程碑检查点。',
+                        likes: 289,
+                        liked: false
+                    },
+                    {
+                        id: 5,
+                        category: '设计',
+                        title: 'UI/UX 设计评审',
+                        description: '专业评审界面设计，提供用户体验优化建议',
+                        content: '你是一位 UI/UX 设计专家。请从视觉层次、色彩搭配、用户体验流程、可访问性和响应式设计等角度评审设计。',
+                        likes: 367,
+                        liked: false
+                    },
+                    {
+                        id: 6,
+                        category: '商业',
+                        title: '商业计划书撰写',
+                        description: '创建专业的商业计划书，包含市场分析和财务预测',
+                        content: '你是一位商业顾问。请撰写商业计划书，包含执行摘要、市场分析、组织架构、产品描述、营销策略、财务预测和风险分析。',
+                        likes: 456,
+                        liked: false
+                    },
+                    {
+                        id: 7,
+                        category: '翻译',
+                        title: '专业文档翻译',
+                        description: '高质量的专业文档翻译，保持原文风格和术语准确性',
+                        content: '你是一位专业翻译。请翻译文档，保持原文语气和风格，准确翻译专业术语，符合目标语言表达习惯。',
+                        likes: 312,
+                        liked: false
+                    },
+                    {
+                        id: 8,
+                        category: '创意',
+                        title: '创意头脑风暴',
+                        description: '激发创意思维，生成多个创新想法和解决方案',
+                        content: '你是一位创意顾问。请进行头脑风暴，提供至少10个创意想法，每个想法的简要说明、可行性评估和实施步骤建议。',
+                        likes: 523,
+                        liked: false
+                    },
+                    {
+                        id: 9,
+                        category: '编程',
+                        title: 'API 文档生成器',
+                        description: '自动生成清晰、完整的 API 文档',
+                        content: '你是一位技术文档专家。请生成完整的 API 文档，包含概述、认证方式、端点列表、请求响应示例、错误代码说明和代码示例。',
+                        likes: 445,
+                        liked: false
+                    },
+                    {
+                        id: 10,
+                        category: '写作',
+                        title: 'SEO 优化文章',
+                        description: '撰写搜索引擎友好的文章，提高网站排名',
+                        content: '你是一位 SEO 内容专家。请撰写 SEO 优化文章，自然融入关键词，包含标题结构、内部链接建议、meta 描述和图片 alt 文本。',
+                        likes: 389,
+                        liked: false
+                    },
+                    {
+                        id: 11,
+                        category: '营销',
+                        title: '电子邮件营销模板',
+                        description: '创建高转化率的营销邮件模板',
+                        content: '你是一位邮件营销专家。请创建营销邮件，包含吸引人的主题行、个性化开场白、清晰的价值主张和强有力的 CTA。',
+                        likes: 401,
+                        liked: false
+                    },
+                    {
+                        id: 12,
+                        category: '教育',
+                        title: '互动式课程设计',
+                        description: '设计引人入胜的互动式在线课程',
+                        content: '你是一位课程设计专家。请设计互动式在线课程，包含课程大纲、学习目标、互动活动设计、评估方法和补充资源推荐。',
+                        likes: 276,
+                        liked: false
+                    }
+                ],
+                
+                filteredPrompts: [],
+                
+                init() {
+                    this.filteredPrompts = this.prompts;
+                    const liked = localStorage.getItem('likedPrompts');
+                    if (liked) {
+                        const likedIds = JSON.parse(liked);
+                        this.prompts.forEach(p => {
+                            if (likedIds.includes(p.id)) {
+                                p.liked = true;
+                            }
+                        });
+                    }
+                },
+                
+                get totalLikes() {
+                    return this.prompts.reduce((sum, p) => sum + p.likes, 0);
+                },
+                
+                selectCategory(category) {
+                    this.selectedCategory = category;
+                    this.filterPrompts();
+                },
+                
+                filterPrompts() {
+                    let filtered = this.prompts;
+                    if (this.selectedCategory !== 'all') {
+                        filtered = filtered.filter(p => p.category === this.selectedCategory);
+                    }
+                    if (this.searchQuery) {
+                        const query = this.searchQuery.toLowerCase();
+                        filtered = filtered.filter(p => 
+                            p.title.toLowerCase().includes(query) ||
+                            p.description.toLowerCase().includes(query) ||
+                            p.content.toLowerCase().includes(query)
+                        );
+                    }
+                    this.filteredPrompts = filtered;
+                },
+                
+                openModal(prompt) {
+                    this.selectedPrompt = prompt;
+                    this.showModal = true;
+                },
+                
+                closeModal() {
+                    this.showModal = false;
+                },
+                
+                copyPrompt(prompt) {
+                    navigator.clipboard.writeText(prompt.content).then(() => {
+                        this.showToastMessage('✅ 提示词已复制到剪贴板');
+                    });
+                },
+                
+                toggleLike(prompt) {
+                    prompt.liked = !prompt.liked;
+                    prompt.likes += prompt.liked ? 1 : -1;
+                    const likedIds = this.prompts.filter(p => p.liked).map(p => p.id);
+                    localStorage.setItem('likedPrompts', JSON.stringify(likedIds));
+                    this.showToastMessage(prompt.liked ? '❤️ 已点赞' : '💔 已取消点赞');
+                },
+                
+                showToastMessage(message) {
+                    this.toastMessage = message;
+                    this.showToast = true;
+                    setTimeout(() => {
+                        this.showToast = false;
+                    }, 2000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
